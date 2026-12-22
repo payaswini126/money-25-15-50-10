@@ -20,6 +20,7 @@ import { PurchaseGateView } from './components/PurchaseGateView';
 import { JoyJarView } from './components/JoyJarView';
 import { CoachDrawer } from './components/CoachDrawer';
 import { PaycheckModal, QuickExpenseModal, StartFreshModal } from './components/Modals';
+import { HowItWorksModal } from './components/HelpStrip';
 
 const STORAGE_KEY = 'money_25_15_50_10_state_v1';
 const CHAT_KEY = 'money_25_15_50_10_chat_v1';
@@ -72,6 +73,8 @@ export default function App() {
   const [paycheckModalOpen, setPaycheckModalOpen] = useState(false);
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
   const [freshModalOpen, setFreshModalOpen] = useState(false);
+  const [howItWorksOpen, setHowItWorksOpen] = useState(false);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -288,10 +291,40 @@ export default function App() {
         currency={state.currency}
         onChangeCurrency={(c: CurrencyCode) => setState((prev) => ({ ...prev, currency: c }))}
         onOpenCoach={() => setCoachOpen(true)}
+        onOpenHowItWorks={() => setHowItWorksOpen(true)}
         coolingCount={m.coolingItems.length}
       />
 
       <main className="max-w-[1380px] mx-auto px-4 sm:px-6 pt-4">
+        {!bannerDismissed && state.paychecks.some((p) => p.id === 'pay-1') && (
+          <div className="mb-5 px-4 py-3 rounded-2xl bg-[#111315] text-white flex flex-wrap items-center justify-between gap-3 shadow-sm">
+            <div className="text-xs sm:text-[13px] text-white/90">
+              👋 <strong className="text-[#DFF47A]">Sample numbers loaded</strong> so you can explore every feature right away. Click{' '}
+              <strong>Enter My Real Numbers</strong> anytime to start with your own money!
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setHowItWorksOpen(true)}
+                className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition cursor-pointer"
+              >
+                How It Works
+              </button>
+              <button
+                onClick={() => setFreshModalOpen(true)}
+                className="px-3.5 py-1.5 rounded-full bg-[#DFF47A] hover:bg-[#d2ec5a] text-[#111315] text-xs font-bold transition cursor-pointer"
+              >
+                Enter My Real Numbers
+              </button>
+              <button
+                onClick={() => setBannerDismissed(true)}
+                className="px-2 py-1 text-white/60 hover:text-white text-xs font-bold cursor-pointer"
+                title="Dismiss banner"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
         {activeTab === 'dashboard' && (
           <DashboardView
             state={state}
@@ -386,6 +419,8 @@ export default function App() {
           showToast('Restored rich starter showcase data!');
         }}
       />
+
+      <HowItWorksModal open={howItWorksOpen} onClose={() => setHowItWorksOpen(false)} />
 
       {/* Toast */}
       {toast && (

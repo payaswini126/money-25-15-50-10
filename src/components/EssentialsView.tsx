@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { AppState, EssentialCategory, TabId } from '../types';
 import { computeMetrics, formatCurrency } from '../utils/finance';
+import { HelpStrip } from './HelpStrip';
 
 interface EssentialsViewProps {
   state: AppState;
@@ -151,6 +152,8 @@ export const EssentialsView: React.FC<EssentialsViewProps> = ({
             </span>
           </div>
 
+          <HelpStrip text="Checks your housing cost against the ≤25% of income rule. Tick off the rent-saving tactics below whenever you renegotiate or house-hack." className="mb-3" />
+
           <div className="p-4 rounded-2xl bg-[#F6F7F9] mb-4">
             <div className="flex justify-between text-xs font-bold mb-1.5">
               <span>Current Housing: {fmt(m.housingSpent)}/mo</span>
@@ -230,7 +233,7 @@ export const EssentialsView: React.FC<EssentialsViewProps> = ({
                 />
               </div>
               <p className="text-[11px] text-[#6B7280] mt-2">
-                Mark&apos;s Rule: Buy reliable used cars past major depreciation — or go car-free in walkable/metro cities.
+                How to use: Log all transport costs under Essentials to see if commuting eats too much of your 50% budget. Mark&apos;s Rule: Buy reliable used cars past major depreciation — or go car-free in walkable/metro cities.
               </p>
             </div>
           </div>
@@ -286,6 +289,8 @@ export const EssentialsView: React.FC<EssentialsViewProps> = ({
               <option value="other">Other</option>
             </select>
           </div>
+
+          <HelpStrip text="Record only real living needs here (rent, groceries, utilities, transport, insurance). Use the filter dropdown to inspect any category." className="mb-3" />
 
           <form onSubmit={handleAddExpense} className="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-4">
             <input
@@ -367,6 +372,8 @@ export const EssentialsView: React.FC<EssentialsViewProps> = ({
           <p className="text-xs text-[#6B7280] mb-3">
             Audit bank statements: cancel unused apps, streaming bundles &amp; forgotten trials.
           </p>
+
+          <HelpStrip text="Add recurring charges, mark unused ones as 'Leak', and click Cancel to track how much money you save every year!" className="mb-3" />
 
           <div className="grid grid-cols-2 gap-2.5 mb-4">
             <div className="p-3 rounded-2xl bg-[#FEE2E2]/65">

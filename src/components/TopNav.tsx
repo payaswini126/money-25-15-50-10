@@ -1,5 +1,14 @@
 import React from 'react';
-import { Sparkles, LayoutGrid, TrendingUp, ShieldCheck, Home, Heart, Clock } from 'lucide-react';
+import {
+  Sparkles,
+  LayoutGrid,
+  TrendingUp,
+  ShieldCheck,
+  Home,
+  Heart,
+  Clock,
+  HelpCircle,
+} from 'lucide-react';
 import { CurrencyCode, TabId } from '../types';
 import { CURRENCY_META } from '../utils/finance';
 
@@ -9,6 +18,7 @@ interface TopNavProps {
   currency: CurrencyCode;
   onChangeCurrency: (c: CurrencyCode) => void;
   onOpenCoach: () => void;
+  onOpenHowItWorks: () => void;
   coolingCount: number;
 }
 
@@ -27,6 +37,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   currency,
   onChangeCurrency,
   onOpenCoach,
+  onOpenHowItWorks,
   coolingCount,
 }) => {
   return (
@@ -54,7 +65,7 @@ export const TopNav: React.FC<TopNavProps> = ({
         </button>
 
         {/* Center Floating Pill Nav */}
-        <nav className="order-3 lg:order-2 w-full lg:w-auto overflow-x-auto no-scrollbar">
+        <nav className="order-3 xl:order-2 w-full xl:w-auto overflow-x-auto no-scrollbar">
           <div className="inline-flex items-center gap-1 p-1.5 bg-white border border-[#ECEEF2] rounded-full shadow-[0_2px_10px_rgba(17,19,21,0.04)]">
             {TABS.map((t) => {
               const active = activeTab === t.id;
@@ -86,14 +97,23 @@ export const TopNav: React.FC<TopNavProps> = ({
           </div>
         </nav>
 
-        {/* Right Controls: Currency + Assistant */}
-        <div className="order-2 lg:order-3 flex items-center gap-2">
+        {/* Right Controls: How It Works + Currency + Assistant */}
+        <div className="order-2 xl:order-3 flex items-center gap-2">
+          <button
+            onClick={onOpenHowItWorks}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#ECEEF2] text-[#111315] text-xs font-semibold hover:bg-[#F3F4F6] transition cursor-pointer shadow-[0_2px_8px_rgba(17,19,21,0.03)]"
+            title="Learn how the 25/15/50/10 app works"
+          >
+            <HelpCircle className="w-3.5 h-3.5 text-[#5B4CE2]" />
+            <span className="hidden sm:inline">How It Works</span>
+          </button>
+
           <div className="inline-flex items-center bg-white border border-[#ECEEF2] rounded-full p-1 shadow-[0_2px_8px_rgba(17,19,21,0.03)]">
             {(['INR', 'USD', 'GBP', 'EUR'] as CurrencyCode[]).map((code) => (
               <button
                 key={code}
                 onClick={() => onChangeCurrency(code)}
-                className={`px-2.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
+                className={`px-2 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
                   currency === code
                     ? 'bg-[#111315] text-white'
                     : 'text-[#6B7280] hover:text-[#111315]'
@@ -106,12 +126,12 @@ export const TopNav: React.FC<TopNavProps> = ({
 
           <button
             onClick={onOpenCoach}
-            className="inline-flex items-center gap-2 pl-2 pr-4 py-1.5 rounded-full bg-[#111315] text-white text-[13px] font-semibold shadow-sm hover:bg-[#1E2226] transition cursor-pointer"
+            className="inline-flex items-center gap-2 pl-2 pr-3.5 py-1.5 rounded-full bg-[#111315] text-white text-[13px] font-semibold shadow-sm hover:bg-[#1E2226] transition cursor-pointer"
           >
             <span className="w-6 h-6 rounded-full bg-[#DFF47A] text-[#111315] flex items-center justify-center">
               <Sparkles className="w-3.5 h-3.5" />
             </span>
-            <span>+ Assistant</span>
+            <span className="hidden sm:inline">+ Assistant</span>
           </button>
         </div>
       </div>

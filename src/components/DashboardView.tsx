@@ -25,6 +25,7 @@ import {
   formatCurrency,
   getDaysInQueue,
 } from '../utils/finance';
+import { HelpStrip } from './HelpStrip';
 
 interface DashboardViewProps {
   state: AppState;
@@ -79,7 +80,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const todayKey = new Date().toISOString().slice(0, 10);
   const checkedInToday = (state.disciplineLog[todayKey] || 0) >= 3;
 
-  // Build 12 weeks (84 days) for heatmap
   const heatmapDays: { key: string; level: number }[] = [];
   for (let i = 83; i >= 0; i--) {
     const d = new Date();
@@ -96,11 +96,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     return 'bg-[#94C91A]';
   };
 
-  // Dynamic coming-up items
   const readyGateItems = m.coolingItems.filter((g) => getDaysInQueue(g) >= 7);
   const upcomingOccasions = state.occasions.filter((o) => !o.gifted).slice(0, 2);
 
-  // Dynamic coach tip
   const dynamicTip =
     m.activePromisesTotal > 0
       ? `You have an active Replacement Promise of ${fmt(m.activePromisesTotal)} due back to Stability — top it up on your next paycheck!`
@@ -158,7 +156,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             title="Start Fresh / Enter My Own Numbers"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            Start Fresh
+            Enter My Numbers
           </button>
           <button
             onClick={onExportJson}
@@ -190,10 +188,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* 5 Bento KPI Cards (1st Jet Black Hero + 4 Buckets) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        {/* Hero Jet Black Card: Total Wealth Owned */}
+        {/* Hero Jet Black Card */}
         <div
           onClick={() => onNavigate('growth')}
-          className="rounded-[24px] bg-[#111315] text-white p-5 flex flex-col justify-between min-h-[168px] cursor-pointer hover:translate-y-[-2px] transition-all shadow-[0_8px_24px_rgba(17,19,21,0.14)]"
+          className="rounded-[24px] bg-[#111315] text-white p-5 flex flex-col justify-between min-h-[185px] cursor-pointer hover:translate-y-[-2px] transition-all shadow-[0_8px_24px_rgba(17,19,21,0.14)]"
         >
           <div className="flex items-center justify-between">
             <div className="w-9 h-9 rounded-2xl bg-[#DFF47A] text-[#111315] flex items-center justify-center">
@@ -203,23 +201,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <ArrowUpRight className="w-4 h-4" />
             </span>
           </div>
-          <div className="my-3">
-            <div className="text-xs font-medium text-white/65">Total Wealth Owned</div>
+          <div className="my-2.5">
+            <div className="text-xs font-medium text-white/70">Total Wealth Owned</div>
             <div className="font-display text-2xl font-extrabold tracking-tight mt-0.5">
               {fmt(m.totalWealth, true)}
             </div>
+            <p className="text-[11px] text-white/55 mt-1 leading-snug">
+              All investments + emergency savings you own.
+            </p>
           </div>
           <div className="flex items-end justify-between gap-2">
-            <span className="text-[11px] font-semibold text-[#DFF47A]">
-              Assets + Stability
-            </span>
-            <div className="flex items-end gap-1 h-7">
+            <span className="text-[11px] font-semibold text-[#DFF47A]">Assets + Stability</span>
+            <div className="flex items-end gap-1 h-6">
               {MINI_BARS[0].map((h, i) => (
-                <span
-                  key={i}
-                  style={{ height: `${h}%` }}
-                  className="w-1.5 rounded-full bg-white/85"
-                />
+                <span key={i} style={{ height: `${h}%` }} className="w-1.5 rounded-full bg-white/85" />
               ))}
             </div>
           </div>
@@ -228,7 +223,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* 25% Growth KPI */}
         <div
           onClick={() => onNavigate('growth')}
-          className="bento-card bento-card-hover p-5 flex flex-col justify-between min-h-[168px] cursor-pointer"
+          className="bento-card bento-card-hover p-5 flex flex-col justify-between min-h-[185px] cursor-pointer"
         >
           <div className="flex items-center justify-between">
             <div className="w-9 h-9 rounded-2xl bg-[#DFF47A] text-[#111315] flex items-center justify-center">
@@ -238,23 +233,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <ArrowUpRight className="w-4 h-4" />
             </span>
           </div>
-          <div className="my-3">
+          <div className="my-2.5">
             <div className="text-xs font-medium text-[#6B7280]">25% Growth Assets</div>
             <div className="font-display text-2xl font-extrabold text-[#111315] mt-0.5">
               {fmt(m.totalGrowthAssets, true)}
             </div>
+            <p className="text-[11px] text-[#6B7280] mt-1 leading-snug">
+              Money invested to grow on its own.
+            </p>
           </div>
           <div className="flex items-end justify-between">
             <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#E8F896] text-[#111315]">
               {state.growthAssets.length} holdings
             </span>
-            <div className="flex items-end gap-1 h-7">
+            <div className="flex items-end gap-1 h-6">
               {MINI_BARS[1].map((h, i) => (
-                <span
-                  key={i}
-                  style={{ height: `${h}%` }}
-                  className="w-1.5 rounded-full bg-[#B5DF3B]"
-                />
+                <span key={i} style={{ height: `${h}%` }} className="w-1.5 rounded-full bg-[#B5DF3B]" />
               ))}
             </div>
           </div>
@@ -263,7 +257,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* 15% Stability KPI */}
         <div
           onClick={() => onNavigate('stability')}
-          className="bento-card bento-card-hover p-5 flex flex-col justify-between min-h-[168px] cursor-pointer"
+          className="bento-card bento-card-hover p-5 flex flex-col justify-between min-h-[185px] cursor-pointer"
         >
           <div className="flex items-center justify-between">
             <div className="w-9 h-9 rounded-2xl bg-[#DCD6FA] text-[#111315] flex items-center justify-center">
@@ -273,23 +267,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <ArrowUpRight className="w-4 h-4" />
             </span>
           </div>
-          <div className="my-3">
+          <div className="my-2.5">
             <div className="text-xs font-medium text-[#6B7280]">15% Stability Vault</div>
             <div className="font-display text-2xl font-extrabold text-[#111315] mt-0.5">
               {fmt(m.stabilityBalance, true)}
             </div>
+            <p className="text-[11px] text-[#6B7280] mt-1 leading-snug">
+              Emergency safety net (goal: 5 months).
+            </p>
           </div>
           <div className="flex items-end justify-between">
             <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#E5E0FC] text-[#111315]">
               {m.runwayMonths.toFixed(1)} / 5 mo
             </span>
-            <div className="flex items-end gap-1 h-7">
+            <div className="flex items-end gap-1 h-6">
               {MINI_BARS[2].map((h, i) => (
-                <span
-                  key={i}
-                  style={{ height: `${h}%` }}
-                  className="w-1.5 rounded-full bg-[#A699F2]"
-                />
+                <span key={i} style={{ height: `${h}%` }} className="w-1.5 rounded-full bg-[#A699F2]" />
               ))}
             </div>
           </div>
@@ -298,7 +291,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* 50% Essentials KPI */}
         <div
           onClick={() => onNavigate('essentials')}
-          className="bento-card bento-card-hover p-5 flex flex-col justify-between min-h-[168px] cursor-pointer"
+          className="bento-card bento-card-hover p-5 flex flex-col justify-between min-h-[185px] cursor-pointer"
         >
           <div className="flex items-center justify-between">
             <div className="w-9 h-9 rounded-2xl bg-[#F9E784] text-[#111315] flex items-center justify-center">
@@ -308,11 +301,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <ArrowUpRight className="w-4 h-4" />
             </span>
           </div>
-          <div className="my-3">
+          <div className="my-2.5">
             <div className="text-xs font-medium text-[#6B7280]">50% Essentials Used</div>
             <div className="font-display text-2xl font-extrabold text-[#111315] mt-0.5">
               {m.essentialsPctOfIncome}%
             </div>
+            <p className="text-[11px] text-[#6B7280] mt-1 leading-snug">
+              Rent, food &amp; bills (stay under 50%).
+            </p>
           </div>
           <div className="flex items-end justify-between">
             <span
@@ -324,13 +320,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             >
               {fmt(m.essentialsSpent, true)} / {fmt(m.essentialsBudget, true)}
             </span>
-            <div className="flex items-end gap-1 h-7">
+            <div className="flex items-end gap-1 h-6">
               {MINI_BARS[3].map((h, i) => (
-                <span
-                  key={i}
-                  style={{ height: `${h}%` }}
-                  className="w-1.5 rounded-full bg-[#E6C73D]"
-                />
+                <span key={i} style={{ height: `${h}%` }} className="w-1.5 rounded-full bg-[#E6C73D]" />
               ))}
             </div>
           </div>
@@ -339,7 +331,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* 10% Joy Jar KPI */}
         <div
           onClick={() => onNavigate('joy')}
-          className="bento-card bento-card-hover p-5 flex flex-col justify-between min-h-[168px] cursor-pointer"
+          className="bento-card bento-card-hover p-5 flex flex-col justify-between min-h-[185px] cursor-pointer"
         >
           <div className="flex items-center justify-between">
             <div className="w-9 h-9 rounded-2xl bg-[#D4EFE0] text-[#111315] flex items-center justify-center">
@@ -349,34 +341,32 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <ArrowUpRight className="w-4 h-4" />
             </span>
           </div>
-          <div className="my-3">
+          <div className="my-2.5">
             <div className="text-xs font-medium text-[#6B7280]">10% Joy Jar Balance</div>
             <div className="font-display text-2xl font-extrabold text-[#111315] mt-0.5">
               {fmt(state.buckets.joy, true)}
             </div>
+            <p className="text-[11px] text-[#6B7280] mt-1 leading-snug">
+              Guilt-free fun money (never borrow!).
+            </p>
           </div>
           <div className="flex items-end justify-between">
             <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#E2F5EA] text-[#111315]">
               {m.experienceRatio}% experiences
             </span>
-            <div className="flex items-end gap-1 h-7">
+            <div className="flex items-end gap-1 h-6">
               {MINI_BARS[4].map((h, i) => (
-                <span
-                  key={i}
-                  style={{ height: `${h}%` }}
-                  className="w-1.5 rounded-full bg-[#6BC99A]"
-                />
+                <span key={i} style={{ height: `${h}%` }} className="w-1.5 rounded-full bg-[#6BC99A]" />
               ))}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Row 2: Live Paycheck Auto-Splitter (Left 7 cols) + Inline Soft-Lavender 1% Coach (Right 5 cols) */}
+      {/* Row 2: Live Paycheck Auto-Splitter + Inline Coach */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Live Paycheck Auto-Splitter */}
         <div className="lg:col-span-7 bento-card p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <h2 className="font-display text-lg font-bold text-[#111315]">
                 Live Paycheck Auto-Splitter
@@ -391,6 +381,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </span>
             )}
           </div>
+
+          <HelpStrip
+            text="Step 1: Type any salary, freelance pay, or bonus you receive → Step 2: Click Split & Log → All 4 buckets update automatically using the 25/15/50/10 rule."
+            className="mb-4"
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-4">
             <div className="sm:col-span-5">
@@ -427,70 +422,41 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 }}
                 className="w-full py-2.5 px-4 rounded-2xl bg-[#111315] text-white text-sm font-semibold hover:bg-[#1E2226] transition cursor-pointer"
               >
-                Split & Log
+                Split &amp; Log
               </button>
             </div>
           </div>
 
-          {/* Segmented Visual Bar */}
           <div className="flex h-3 rounded-full overflow-hidden gap-1 mb-4">
-            <div
-              style={{ width: `${previewSplit.growthPct}%` }}
-              className="bg-[#DFF47A] rounded-l-full transition-all"
-            />
+            <div style={{ width: `${previewSplit.growthPct}%` }} className="bg-[#DFF47A] rounded-l-full transition-all" />
             {previewSplit.stabilityPct > 0 && (
-              <div
-                style={{ width: `${previewSplit.stabilityPct}%` }}
-                className="bg-[#DCD6FA] transition-all"
-              />
+              <div style={{ width: `${previewSplit.stabilityPct}%` }} className="bg-[#DCD6FA] transition-all" />
             )}
-            <div
-              style={{ width: `${previewSplit.essentialsPct}%` }}
-              className="bg-[#F9E784] transition-all"
-            />
-            <div
-              style={{ width: `${previewSplit.joyPct}%` }}
-              className="bg-[#D4EFE0] rounded-r-full transition-all"
-            />
+            <div style={{ width: `${previewSplit.essentialsPct}%` }} className="bg-[#F9E784] transition-all" />
+            <div style={{ width: `${previewSplit.joyPct}%` }} className="bg-[#D4EFE0] rounded-r-full transition-all" />
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="p-3.5 rounded-2xl bg-[#E8F896]/60 border border-[#DFF47A]">
-              <div className="text-[11px] font-bold text-[#3F4A18]">
-                {previewSplit.growthPct}% GROWTH
-              </div>
-              <div className="font-display text-lg font-extrabold text-[#111315] mt-1">
-                {fmt(previewSplit.growth)}
-              </div>
-              <div className="text-[11px] text-[#4B5563] mt-0.5">Index & Skills</div>
+              <div className="text-[11px] font-bold text-[#3F4A18]">{previewSplit.growthPct}% GROWTH</div>
+              <div className="font-display text-lg font-extrabold text-[#111315] mt-1">{fmt(previewSplit.growth)}</div>
+              <div className="text-[11px] text-[#4B5563] mt-0.5">Index &amp; Skills</div>
             </div>
             <div className="p-3.5 rounded-2xl bg-[#E5E0FC]/70 border border-[#DCD6FA]">
-              <div className="text-[11px] font-bold text-[#3A3168]">
-                {previewSplit.stabilityPct}% STABILITY
-              </div>
-              <div className="font-display text-lg font-extrabold text-[#111315] mt-1">
-                {fmt(previewSplit.stability)}
-              </div>
+              <div className="text-[11px] font-bold text-[#3A3168]">{previewSplit.stabilityPct}% STABILITY</div>
+              <div className="font-display text-lg font-extrabold text-[#111315] mt-1">{fmt(previewSplit.stability)}</div>
               <div className="text-[11px] text-[#4B5563] mt-0.5">
                 {previewSplit.stabilityPct === 0 ? '100% Funded!' : 'HYSA / Liquid'}
               </div>
             </div>
             <div className="p-3.5 rounded-2xl bg-[#FCEFA8]/70 border border-[#F9E784]">
-              <div className="text-[11px] font-bold text-[#5C4C0E]">
-                {previewSplit.essentialsPct}% ESSENTIALS
-              </div>
-              <div className="font-display text-lg font-extrabold text-[#111315] mt-1">
-                {fmt(previewSplit.essentials)}
-              </div>
+              <div className="text-[11px] font-bold text-[#5C4C0E]">{previewSplit.essentialsPct}% ESSENTIALS</div>
+              <div className="font-display text-lg font-extrabold text-[#111315] mt-1">{fmt(previewSplit.essentials)}</div>
               <div className="text-[11px] text-[#4B5563] mt-0.5">Core Needs Only</div>
             </div>
             <div className="p-3.5 rounded-2xl bg-[#E2F5EA]/80 border border-[#D4EFE0]">
-              <div className="text-[11px] font-bold text-[#1B4D35]">
-                {previewSplit.joyPct}% JOY JAR
-              </div>
-              <div className="font-display text-lg font-extrabold text-[#111315] mt-1">
-                {fmt(previewSplit.joy)}
-              </div>
+              <div className="text-[11px] font-bold text-[#1B4D35]">{previewSplit.joyPct}% JOY JAR</div>
+              <div className="font-display text-lg font-extrabold text-[#111315] mt-1">{fmt(previewSplit.joy)}</div>
               <div className="text-[11px] text-[#4B5563] mt-0.5">Guilt-Free Fun</div>
             </div>
           </div>
@@ -506,6 +472,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
               <span className="text-[11px] font-semibold text-[#4E4299]">Live-Data Aware</span>
             </div>
+
+            <HelpStrip
+              tone="lavender"
+              text="Ask any money question below — like 'Can I buy shoes for ₹5,000?' or 'How should I split ₹80,000?' — and get an instant logical answer using your real numbers."
+              className="mb-3"
+            />
 
             <p className="text-sm font-medium text-[#1F1B3A] leading-relaxed bg-white/65 rounded-2xl p-3.5 border border-white/80">
               {dynamicTip}
@@ -534,7 +506,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               type="text"
               value={coachInput}
               onChange={(e) => setCoachInput(e.target.value)}
-              placeholder="Ask anything about your money or the 25/15/50/10 rule..."
+              placeholder="Ask anything about your money..."
               className="flex-1 px-4 py-2.5 rounded-full bg-white border border-white/90 text-sm text-[#111315] placeholder:text-[#6B7280] focus:outline-none focus:border-[#111315]"
             />
             <button
@@ -550,132 +522,104 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* Row 3: 4 Pastel Bucket Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        {/* Growth Card */}
         <div
           onClick={() => onNavigate('growth')}
           className="rounded-[24px] bg-[#E8F896] p-5 flex flex-col justify-between cursor-pointer hover:translate-y-[-2px] transition-all border border-[#D8ED6E]"
         >
           <div className="flex items-start justify-between">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#3B4712]">
-                Part 1 · 25%
-              </span>
-              <h3 className="font-display text-lg font-extrabold text-[#111315] mt-0.5">
-                Growth Engine
-              </h3>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#3B4712]">Part 1 · 25%</span>
+              <h3 className="font-display text-lg font-extrabold text-[#111315] mt-0.5">Growth Engine</h3>
             </div>
             <span className="w-8 h-8 rounded-full bg-[#111315] text-white flex items-center justify-center">
               <ArrowUpRight className="w-4 h-4" />
             </span>
           </div>
           <p className="text-xs text-[#2E380E] mt-2 leading-relaxed">
-            The 25% that works for you. 3-fund pie ({state.threeFund.domesticIndex}/
-            {state.threeFund.internationalIndex}/{state.threeFund.bonds}) + {state.skills.length}{' '}
-            high-income skills.
+            <strong>For:</strong> Investing in index funds, REITs &amp; skills so your money multiplies.
           </p>
           <div className="mt-4 pt-3 border-t border-[#111315]/10 flex items-center justify-between text-xs font-bold text-[#111315]">
             <span>Moonshots: {m.alternativesPct}%</span>
-            <span>{m.alternativesPct <= 10 ? 'Safe ≤10%' : 'Trim >10%'}</span>
+            <span>Click to manage →</span>
           </div>
         </div>
 
-        {/* Stability Card */}
         <div
           onClick={() => onNavigate('stability')}
           className="rounded-[24px] bg-[#E5E0FC] p-5 flex flex-col justify-between cursor-pointer hover:translate-y-[-2px] transition-all border border-[#D5CDFA]"
         >
           <div className="flex items-start justify-between">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#3B3070]">
-                Part 2 · 15%
-              </span>
-              <h3 className="font-display text-lg font-extrabold text-[#111315] mt-0.5">
-                Stability Vault
-              </h3>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#3B3070]">Part 2 · 15%</span>
+              <h3 className="font-display text-lg font-extrabold text-[#111315] mt-0.5">Stability Vault</h3>
             </div>
             <span className="w-8 h-8 rounded-full bg-[#111315] text-white flex items-center justify-center">
               <ArrowUpRight className="w-4 h-4" />
             </span>
           </div>
           <p className="text-xs text-[#2D2457] mt-2 leading-relaxed">
-            5-month core target: {fmt(m.stabilityTarget)}. Stored ≤24h, zero risk, always earning.
+            <strong>For:</strong> 5-month emergency buffer in instant, zero-risk HYSA/liquid cash.
           </p>
           <div className="mt-4">
             <div className="flex justify-between text-[11px] font-bold text-[#111315] mb-1">
               <span>{m.stabilityFundedPct}% Funded</span>
-              <span>{m.runwayMonths.toFixed(1)} / 5.0 mo</span>
+              <span>Click to manage →</span>
             </div>
             <div className="h-2 rounded-full bg-white/70 overflow-hidden">
-              <div
-                style={{ width: `${m.stabilityFundedPct}%` }}
-                className="h-full bg-[#111315] rounded-full"
-              />
+              <div style={{ width: `${m.stabilityFundedPct}%` }} className="h-full bg-[#111315] rounded-full" />
             </div>
           </div>
         </div>
 
-        {/* Essentials Card */}
         <div
           onClick={() => onNavigate('essentials')}
           className="rounded-[24px] bg-[#FCEFA8] p-5 flex flex-col justify-between cursor-pointer hover:translate-y-[-2px] transition-all border border-[#F2E07A]"
         >
           <div className="flex items-start justify-between">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#5C4B0C]">
-                Part 3 · 50%
-              </span>
-              <h3 className="font-display text-lg font-extrabold text-[#111315] mt-0.5">
-                Essentials Cap
-              </h3>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#5C4B0C]">Part 3 · 50%</span>
+              <h3 className="font-display text-lg font-extrabold text-[#111315] mt-0.5">Essentials Cap</h3>
             </div>
             <span className="w-8 h-8 rounded-full bg-[#111315] text-white flex items-center justify-center">
               <ArrowUpRight className="w-4 h-4" />
             </span>
           </div>
           <p className="text-xs text-[#4A3D0A] mt-2 leading-relaxed">
-            Feeds you, not your ego. Housing is {m.housingPctOfIncome}% (goal ≤25%) & Transport is{' '}
-            {m.transportPctOfIncome}%.
+            <strong>For:</strong> Rent, groceries, bills &amp; cutting leaks so core costs stay ≤50%.
           </p>
           <div className="mt-4 pt-3 border-t border-[#111315]/10 flex items-center justify-between text-xs font-bold text-[#111315]">
             <span>{m.activeLeaks.length} leak(s) open</span>
-            <span>{m.coolingItems.length} in 7-Day Gate</span>
+            <span>Click to manage →</span>
           </div>
         </div>
 
-        {/* Joy Jar Card */}
         <div
           onClick={() => onNavigate('joy')}
           className="rounded-[24px] bg-[#E2F5EA] p-5 flex flex-col justify-between cursor-pointer hover:translate-y-[-2px] transition-all border border-[#CBEAD7]"
         >
           <div className="flex items-start justify-between">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#1C4D35]">
-                Part 4 · 10%
-              </span>
-              <h3 className="font-display text-lg font-extrabold text-[#111315] mt-0.5">
-                Joy Jar Rewards
-              </h3>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#1C4D35]">Part 4 · 10%</span>
+              <h3 className="font-display text-lg font-extrabold text-[#111315] mt-0.5">Joy Jar Rewards</h3>
             </div>
             <span className="w-8 h-8 rounded-full bg-[#111315] text-white flex items-center justify-center">
               <ArrowUpRight className="w-4 h-4" />
             </span>
           </div>
           <p className="text-xs text-[#19402D] mt-2 leading-relaxed">
-            Guilt-free fun that prevents burnout. Strict No Cheating rule active — {m.experienceRatio}%
-            on experiences!
+            <strong>For:</strong> Guilt-free vacations, hobbies, nights out &amp; gifts (no borrowing!).
           </p>
           <div className="mt-4 pt-3 border-t border-[#111315]/10 flex items-center justify-between text-xs font-bold text-[#111315]">
-            <span>{state.joyExpenses.length} memories logged</span>
-            <span>{upcomingOccasions.length} upcoming gifts</span>
+            <span>{state.joyExpenses.length} memories</span>
+            <span>Click to manage →</span>
           </div>
         </div>
       </div>
 
-      {/* Row 4: Daily Discipline Heatmap (7 cols) + Today / Coming Up Checklist (5 cols) */}
+      {/* Row 4: Daily Discipline Heatmap + Today / Coming Up Checklist */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Pastel Lime Daily Discipline Heatmap */}
         <div className="lg:col-span-7 bento-card p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-display text-lg font-bold text-[#111315]">
@@ -685,9 +629,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <Flame className="w-3.5 h-3.5" /> {m.streak}-day streak
                 </span>
               </div>
-              <p className="text-xs text-[#6B7280] mt-0.5">
-                Every check-in builds the habit: auto-invest, zero leaks, 7-day gate respected.
-              </p>
             </div>
             <button
               onClick={onCheckInToday}
@@ -702,6 +643,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {checkedInToday ? 'Checked in Today!' : 'Check In Today'}
             </button>
           </div>
+
+          <HelpStrip
+            text="Tap Check In Today once a day when you followed your budget to turn today's square bright green and keep your discipline streak alive."
+            className="mb-4"
+          />
 
           <div className="grid grid-cols-12 sm:grid-cols-14 md:grid-cols-21 gap-1.5">
             {heatmapDays.map((d) => (
@@ -725,14 +671,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
 
-        {/* Today & Coming Up Checklist */}
         <div className="lg:col-span-5 bento-card p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-lg font-bold text-[#111315]">
-              Today & Coming Up
-            </h2>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-display text-lg font-bold text-[#111315]">Today &amp; Coming Up</h2>
             <span className="text-xs font-semibold text-[#6B7280]">Action Queue</span>
           </div>
+
+          <HelpStrip
+            text="Shows emergency top-ups due, 7-day cooling-off items ready to decide, and upcoming birthdays/gifts. Tap any item to jump straight to it."
+            className="mb-3"
+          />
 
           <div className="space-y-2.5">
             {m.activePromises.map((p) => (
@@ -748,9 +696,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <div className="text-[11px] text-[#4B5563]">{p.reason}</div>
                   </div>
                 </div>
-                <span className="text-xs font-extrabold text-[#111315]">
-                  {fmt(p.remainingAmount)}
-                </span>
+                <span className="text-xs font-extrabold text-[#111315]">{fmt(p.remainingAmount)}</span>
               </div>
             ))}
 

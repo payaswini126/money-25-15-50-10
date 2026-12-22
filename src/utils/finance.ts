@@ -257,3 +257,26 @@ export function getDaysInQueue(item: { createdAt: string; daysSimulated: number 
   const elapsedDays = Math.floor((Date.now() - created) / (1000 * 60 * 60 * 24));
   return Math.max(0, elapsedDays) + (item.daysSimulated || 0);
 }
+
+export function computeMonthlyCompoundSeries(
+  monthlyContribution: number,
+  annualRatePct: number,
+  months: number
+): { month: number; label: string; contributed: number; value: number; profit: number }[] {
+  const r = annualRatePct / 100 / 12;
+  const series: { month: number; label: string; contributed: number; value: number; profit: number }[] = [];
+  let balance = 0;
+  let contributed = 0;
+  for (let m = 1; m <= months; m++) {
+    balance = (balance + monthlyContribution) * (1 + r);
+    contributed += monthlyContribution;
+    series.push({
+      month: m,
+      label: `Mo ${m}`,
+      contributed: Math.round(contributed),
+      value: Math.round(balance),
+      profit: Math.round(balance - contributed),
+    });
+  }
+  return series;
+}

@@ -9,6 +9,7 @@ import {
   PieChart,
   Pie,
   Cell,
+  CartesianGrid,
 } from 'recharts';
 import {
   TrendingUp,
@@ -23,15 +24,19 @@ import {
 import { AppState, AssetTier, TaxCountry } from '../types';
 import {
   computeCompoundSeries,
+  computeMonthlyCompoundSeries,
   computeMetrics,
   formatCurrency,
   futureValueMonthly,
 } from '../utils/finance';
+import { HelpStrip } from './HelpStrip';
 
 interface GrowthViewProps {
   state: AppState;
   onUpdateState: (updater: (prev: AppState) => AppState) => void;
 }
+
+type HorizonKey = '1y' | '3y' | '5y' | '10y' | 'full';
 
 const TIER_META: Record<
   AssetTier,
@@ -92,33 +97,86 @@ export const GrowthView: React.FC<GrowthViewProps> = ({ state, onUpdateState }) 
   const m = computeMetrics(state);
   const fmt = (n: number, compact = false) => formatCurrency(n, state.currency, compact);
 
-  // Billy vs Phil interactive calculator
+  // Interactive Compound Growth Calculator
   const [currentAge, setCurrentAge] = useState(22);
   const [retireAge, setRetireAge] = useState(60);
   const [monthlyInv, setMonthlyInv] = useState(Math.max(2000, Math.round(state.monthlyIncome * 0.25)));
   const [returnPct, setReturnPct] = useState(10);
+  const [horizon, setHorizon] = useState<HorizonKey>('1y');
 
   const billyYears = Math.max(5, retireAge - currentAge);
   const philYears = Math.max(1, billyYears - 10);
-  const philMonthly = Math.round(monthlyInv * 1.5); // Phil invests 50% more to try catching up!
+  const philMonthly = Math.round(monthlyInv * 1.5);
 
+  const m1y = futureValueMonthly(monthlyInv, returnPct, 1);
+  const m3y = futureValueMonthly(monthlyInv, returnPct, 3);
+  const m5y = futureValueMonthly(monthlyInv, returnPct, 5);
+  const m10y = futureValueMonthly(monthlyInv, returnPct, 10);
   const billyResult = futureValueMonthly(monthlyInv, returnPct, billyYears);
   const philResult = futureValueMonthly(philMonthly, returnPct, philYears);
 
+  // Build zoomed chart data for the selected horizon
+  const monthly1y = computeMonthlyCompoundSeries(monthlyInv, returnPct, 12);
   const billySeries = computeCompoundSeries(monthlyInv, returnPct, billyYears);
   const philSeries = computeCompoundSeries(philMonthly, returnPct, philYears);
 
-  const chartData = billySeries.map((pt) => {
-    const age = currentAge + pt.year;
-    const philIdx = pt.year - 10;
-    const philVal = philIdx >= 0 && philIdx < philSeries.length ? philSeries[philIdx].value : 0;
+  const chartData = (() => {
+    if (horizon === '1y') {
+      return monthly1y.map((pt) => ({
+        xLabel: pt.label,
+        totalValue: pt.value,
+        contributed: pt.contributed,
+        phil: 0,
+      }));
+    }
+    if (horizon === '3y' || horizon === '5y' || horizon === '10y') {
+      const yrs = horizon === '3y' ? 3 : horizon === '5y' ? 5 : 10;
+      const pts = computeMonthlyCompoundSeries(monthlyInv, returnPct, yrs * 12);
+      // Sample cleanly (every 3 months for 3y/5y, every 6 months for 10y) so curve is smooth & readable
+      const step = horizon === '10y' ? 6 : 3;
+      return pts
+        .filter((p) => p.month % step === 0 || p.month === 1 || p.month === yrs * 12)
+        .map((pt) => ({
+          xLabel: pt.month % 12 === 0 ? `Yr ${pt.month / 12}` : `Mo ${pt.month}`,
+          totalValue: pt.value,
+          contributed: pt.contributed,
+          phil: 0,
+        }));
+    }
+    return billySeries.map((pt) => {
+      const age = currentAge + pt.year;
+      const philIdx = pt.year - 10;
+      const philVal = philIdx >= 0 && philIdx < philSeries.length ? philSeries[philIdx].value : 0;
+      return {
+        xLabel: `Age ${age}`,
+        totalValue: pt.value,
+        contributed: pt.contributed,
+        phil: philVal,
+      };
+    });
+  })();
+
+  const activeSummary = (() => {
+    if (horizon === '1y')
+      return {
+        title: 'Year 1 Growth (Month 1 → Month 12)',
+        contributed: m1y.contributed,
+        value: m1y.value,
+        profit: m1y.profit,
+      };
+    if (horizon === '3y')
+      return { title: 'After 3 Years', contributed: m3y.contributed, value: m3y.value, profit: m3y.profit };
+    if (horizon === '5y')
+      return { title: 'After 5 Years', contributed: m5y.contributed, value: m5y.value, profit: m5y.profit };
+    if (horizon === '10y')
+      return { title: 'After 10 Years', contributed: m10y.contributed, value: m10y.value, profit: m10y.profit };
     return {
-      age,
-      billy: pt.value,
-      phil: philVal,
-      contributed: pt.contributed,
+      title: `Full Journey (${billyYears} Years · Age ${currentAge} → ${retireAge})`,
+      contributed: billyResult.contributed,
+      value: billyResult.value,
+      profit: billyResult.profit,
     };
-  });
+  })();
 
   // Add Asset form
   const [assetName, setAssetName] = useState('');
@@ -195,6 +253,22 @@ export const GrowthView: React.FC<GrowthViewProps> = ({ state, onUpdateState }) 
 
   const countryTaxAccounts = state.taxAccounts.filter((t) => t.country === state.taxCountry);
 
+  const HORIZON_BUTTONS: { id: HorizonKey; label: string }[] = [
+    { id: '1y', label: '1 Year' },
+    { id: '3y', label: '3 Years' },
+    { id: '5y', label: '5 Years' },
+    { id: '10y', label: '10 Years' },
+    { id: 'full', label: `Full (${billyYears} Yrs)` },
+  ];
+
+  const MILESTONES: { id: HorizonKey; label: string; res: { value: number; contributed: number; profit: number } }[] = [
+    { id: '1y', label: 'After 1 Year', res: m1y },
+    { id: '3y', label: 'After 3 Years', res: m3y },
+    { id: '5y', label: 'After 5 Years', res: m5y },
+    { id: '10y', label: 'After 10 Years', res: m10y },
+    { id: 'full', label: `At Age ${retireAge}`, res: billyResult },
+  ];
+
   return (
     <div className="space-y-6">
       {/* Banner */}
@@ -207,7 +281,7 @@ export const GrowthView: React.FC<GrowthViewProps> = ({ state, onUpdateState }) 
             The 25% That Works For You
           </h1>
           <p className="text-sm text-[#354010] mt-1 max-w-2xl">
-            "If you don&apos;t own something, you are what&apos;s owned." Automatically convert 25% of
+            &ldquo;If you don&apos;t own something, you are what&apos;s owned.&rdquo; Automatically convert 25% of
             every paycheck into assets that compound quietly while you build high-income skills.
           </p>
         </div>
@@ -222,59 +296,47 @@ export const GrowthView: React.FC<GrowthViewProps> = ({ state, onUpdateState }) 
         </div>
       </div>
 
-      {/* Billy vs Phil Compound Growth Calculator */}
+      {/* Compound Growth Simulator (Zoomed 1Y / 3Y / 5Y / 10Y / Full + Billy vs Phil) */}
       <div className="bento-card p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
+        <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
           <div>
             <h2 className="font-display text-xl font-extrabold text-[#111315]">
-              Billy vs. Phil Compound Growth Simulator
+              Compound Growth &amp; Billy vs. Phil Simulator
             </h2>
             <p className="text-xs text-[#6B7280] mt-0.5">
-              Start Now (Billy: {fmt(monthlyInv)}/mo) vs Wait 10 Years (Phil: {fmt(philMonthly)}/mo —
-              50% MORE each month!) at {returnPct}% avg annual return.
+              See both your zoomed Month-by-Month 1-Year growth and long-term compounding power.
             </p>
           </div>
-          <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#E8F896] text-[#111315]">
-            S&amp;P 500 100-yr avg ≈ 10%/yr
-          </span>
+
+          {/* Horizon Pill Toggles */}
+          <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#F6F7F9] border border-[#ECEEF2] rounded-full">
+            {HORIZON_BUTTONS.map((btn) => (
+              <button
+                key={btn.id}
+                onClick={() => setHorizon(btn.id)}
+                className={`px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                  horizon === btn.id
+                    ? 'bg-[#111315] text-[#DFF47A] shadow-sm'
+                    : 'text-[#4B5563] hover:text-[#111315]'
+                }`}
+              >
+                {btn.label}
+              </button>
+            ))}
+          </div>
         </div>
 
+        <HelpStrip
+          text="Move the sliders on the left to match your monthly investment and expected return (10% is the S&P 500 historical average). Click 1 Year, 3 Years, 5 Years, 10 Years, or Full above to zoom the chart in or out."
+          className="mb-5"
+        />
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Sliders & Outcomes */}
+          {/* Sliders & Active Summary */}
           <div className="lg:col-span-5 space-y-4">
             <div>
               <div className="flex justify-between text-xs font-semibold mb-1">
-                <span>Start Age (Billy)</span>
-                <span className="font-bold">{currentAge} yrs (Phil starts at {currentAge + 10})</span>
-              </div>
-              <input
-                type="range"
-                min={18}
-                max={45}
-                value={currentAge}
-                onChange={(e) => setCurrentAge(Number(e.target.value))}
-                className="w-full accent-[#111315]"
-              />
-            </div>
-
-            <div>
-              <div className="flex justify-between text-xs font-semibold mb-1">
-                <span>Target Age</span>
-                <span className="font-bold">{retireAge} yrs</span>
-              </div>
-              <input
-                type="range"
-                min={Math.max(currentAge + 12, 40)}
-                max={75}
-                value={retireAge}
-                onChange={(e) => setRetireAge(Number(e.target.value))}
-                className="w-full accent-[#111315]"
-              />
-            </div>
-
-            <div>
-              <div className="flex justify-between text-xs font-semibold mb-1">
-                <span>Billy&apos;s Monthly Investment</span>
+                <span>Monthly Investment (25% Growth)</span>
                 <span className="font-bold">{fmt(monthlyInv)}/mo</span>
               </div>
               <input
@@ -304,98 +366,219 @@ export const GrowthView: React.FC<GrowthViewProps> = ({ state, onUpdateState }) 
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3 pt-2">
-              <div className="p-4 rounded-2xl bg-[#111315] text-white">
-                <div className="text-[11px] font-bold text-[#DFF47A]">START NOW (BILLY)</div>
-                <div className="font-display text-xl font-extrabold mt-1">
-                  {fmt(billyResult.value, true)}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <div className="flex justify-between text-xs font-semibold mb-1">
+                  <span>Start Age</span>
+                  <span className="font-bold">{currentAge} yrs</span>
                 </div>
-                <div className="text-[11px] text-white/70 mt-1">
-                  Put in: {fmt(billyResult.contributed, true)}
-                </div>
+                <input
+                  type="range"
+                  min={18}
+                  max={45}
+                  value={currentAge}
+                  onChange={(e) => setCurrentAge(Number(e.target.value))}
+                  className="w-full accent-[#111315]"
+                />
               </div>
-              <div className="p-4 rounded-2xl bg-[#F6F7F9] border border-[#E5E7EB]">
-                <div className="text-[11px] font-bold text-[#6B7280]">WAIT 10 YRS (PHIL)</div>
-                <div className="font-display text-xl font-extrabold text-[#111315] mt-1">
-                  {fmt(philResult.value, true)}
+              <div>
+                <div className="flex justify-between text-xs font-semibold mb-1">
+                  <span>Target Age</span>
+                  <span className="font-bold">{retireAge} yrs</span>
                 </div>
-                <div className="text-[11px] text-[#6B7280] mt-1">
-                  Put in: {fmt(philResult.contributed, true)}
-                </div>
+                <input
+                  type="range"
+                  min={Math.max(currentAge + 12, 40)}
+                  max={75}
+                  value={retireAge}
+                  onChange={(e) => setRetireAge(Number(e.target.value))}
+                  className="w-full accent-[#111315]"
+                />
               </div>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-[#E8F896]/65 text-xs font-semibold text-[#111315]">
-              🚀 Starting now beats waiting 10 years by{' '}
-              <span className="font-extrabold">
-                {fmt(Math.max(0, billyResult.value - philResult.value), true)}
-              </span>{' '}
-              — even though Phil invests 50% more every single month!
+            {/* Active Timeframe Callout */}
+            <div className="p-4 rounded-2xl bg-[#111315] text-white space-y-2">
+              <div className="text-[11px] font-bold text-[#DFF47A] uppercase tracking-wider">
+                {activeSummary.title}
+              </div>
+              <div className="flex items-baseline justify-between gap-2">
+                <div>
+                  <div className="text-[11px] text-white/65">Total Worth</div>
+                  <div className="font-display text-2xl font-extrabold">
+                    {fmt(activeSummary.value)}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-[11px] text-white/65">Free Compound Profit</div>
+                  <div className="font-display text-lg font-extrabold text-[#DFF47A]">
+                    +{fmt(activeSummary.profit)}
+                  </div>
+                </div>
+              </div>
+              <div className="text-xs text-white/75 pt-1 border-t border-white/10">
+                You put in <strong>{fmt(activeSummary.contributed)}</strong> → Worth{' '}
+                <strong>{fmt(activeSummary.value)}</strong>
+              </div>
             </div>
+
+            {horizon === 'full' ? (
+              <div className="p-3.5 rounded-2xl bg-[#E8F896]/70 text-xs font-semibold text-[#111315]">
+                🚀 <strong>Billy vs. Phil:</strong> Starting now ({fmt(monthlyInv)}/mo) beats waiting 10
+                years ({fmt(philMonthly)}/mo) by{' '}
+                <span className="font-extrabold">
+                  {fmt(Math.max(0, billyResult.value - philResult.value), true)}
+                </span>{' '}
+                — even though Phil invests 50% more every month!
+              </div>
+            ) : (
+              <div className="p-3.5 rounded-2xl bg-[#E8F896]/60 text-xs text-[#2E380E]">
+                💡 Early years build your habit and snowball. Click <strong>Full ({billyYears} Yrs)</strong>{' '}
+                above to see how starting now beats waiting 10 years (Billy vs. Phil)!
+              </div>
+            )}
           </div>
 
-          {/* Chart */}
-          <div className="lg:col-span-7 h-[320px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="billyGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#94C91A" stopOpacity={0.45} />
-                    <stop offset="95%" stopColor="#DFF47A" stopOpacity={0.05} />
-                  </linearGradient>
-                  <linearGradient id="philGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#8B7CE8" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#DCD6FA" stopOpacity={0.05} />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="age" tickFormatter={(v) => `Age ${v}`} tick={{ fontSize: 11 }} />
-                <YAxis tickFormatter={(v) => fmt(v, true)} tick={{ fontSize: 11 }} width={72} />
-                <Tooltip
-                  formatter={(value, name) => [
-                    fmt(Number(value ?? 0)),
-                    name === 'billy'
-                      ? 'Start Now (Billy)'
-                      : name === 'phil'
-                      ? 'Wait 10 Yrs (Phil)'
-                      : 'Billy Contributed',
-                  ]}
-                  labelFormatter={(l) => `Age ${l}`}
-                  contentStyle={{ borderRadius: 16, border: '1px solid #ECEEF2' }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="billy"
-                  stroke="#111315"
-                  strokeWidth={2.5}
-                  fill="url(#billyGrad)"
-                />
-                <Area
-                  type="monotone"
-                  dataKey="phil"
-                  stroke="#6D5BD0"
-                  strokeWidth={2}
-                  fill="url(#philGrad)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+          {/* Zoomed Chart + Clear Color Legend */}
+          <div className="lg:col-span-7 flex flex-col">
+            <div className="flex flex-wrap items-center gap-4 mb-2 px-1 text-xs font-semibold text-[#374151]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-full bg-[#111315] border-2 border-[#94C91A]" />
+                Total Value (Principal + Returns)
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-full bg-[#9CA3AF]" />
+                Amount You Put In
+              </span>
+              {horizon === 'full' && (
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-3 rounded-full bg-[#6D5BD0]" />
+                  Wait 10 Yrs (Phil · {fmt(philMonthly)}/mo)
+                </span>
+              )}
+            </div>
+
+            <div className="h-[300px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData} margin={{ top: 10, right: 16, left: 4, bottom: 4 }}>
+                  <defs>
+                    <linearGradient id="totalValGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#94C91A" stopOpacity={0.5} />
+                      <stop offset="95%" stopColor="#DFF47A" stopOpacity={0.08} />
+                    </linearGradient>
+                    <linearGradient id="contribGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#9CA3AF" stopOpacity={0.25} />
+                      <stop offset="95%" stopColor="#E5E7EB" stopOpacity={0.04} />
+                    </linearGradient>
+                    <linearGradient id="philGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#8B7CE8" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="#DCD6FA" stopOpacity={0.05} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#EEF1F5" vertical={false} />
+                  <XAxis dataKey="xLabel" tick={{ fontSize: 11, fill: '#4B5563' }} />
+                  <YAxis
+                    tickFormatter={(v) => fmt(Number(v), true)}
+                    tick={{ fontSize: 11, fill: '#4B5563' }}
+                    width={72}
+                    domain={[0, 'auto']}
+                  />
+                  <Tooltip
+                    formatter={(value, name) => [
+                      fmt(Number(value ?? 0)),
+                      name === 'totalValue'
+                        ? 'Total Value (Worth)'
+                        : name === 'contributed'
+                        ? 'Amount You Put In'
+                        : 'Wait 10 Yrs (Phil)',
+                    ]}
+                    contentStyle={{
+                      borderRadius: 16,
+                      border: '1px solid #ECEEF2',
+                      fontSize: 12,
+                      boxShadow: '0 8px 20px rgba(17,19,21,0.08)',
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="totalValue"
+                    stroke="#111315"
+                    strokeWidth={2.5}
+                    fill="url(#totalValGrad)"
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="contributed"
+                    stroke="#6B7280"
+                    strokeWidth={1.75}
+                    strokeDasharray="4 4"
+                    fill="url(#contribGrad)"
+                  />
+                  {horizon === 'full' && (
+                    <Area
+                      type="monotone"
+                      dataKey="phil"
+                      stroke="#6D5BD0"
+                      strokeWidth={2}
+                      fill="url(#philGrad)"
+                    />
+                  )}
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+
+        {/* Clickable Milestone Cards Row */}
+        <div className="mt-5 pt-5 border-t border-[#ECEEF2]">
+          <div className="text-xs font-bold text-[#6B7280] uppercase tracking-wider mb-2.5">
+            Growth Milestones (Click any card to zoom the chart)
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            {MILESTONES.map((ms) => {
+              const active = horizon === ms.id;
+              return (
+                <button
+                  key={ms.id}
+                  onClick={() => setHorizon(ms.id)}
+                  className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${
+                    active
+                      ? 'bg-[#111315] text-white border-[#111315] shadow-sm'
+                      : 'bg-[#F6F7F9] text-[#111315] border-[#ECEEF2] hover:bg-[#E8F896]/60'
+                  }`}
+                >
+                  <div className={`text-[11px] font-bold ${active ? 'text-[#DFF47A]' : 'text-[#6B7280]'}`}>
+                    {ms.label}
+                  </div>
+                  <div className="font-display text-lg font-extrabold mt-0.5">
+                    {fmt(ms.res.value, true)}
+                  </div>
+                  <div className={`text-[11px] mt-0.5 ${active ? 'text-white/75' : 'text-[#1B4D35] font-semibold'}`}>
+                    +{fmt(ms.res.profit, true)} profit
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
 
       {/* 3-Fund Portfolio Pie + Tax-Advantaged Accounts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* 3-Fund Portfolio Pie & Auto-Invest */}
         <div className="lg:col-span-6 bento-card p-6">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h2 className="font-display text-lg font-extrabold text-[#111315]">
-                3-Fund Portfolio Pie &amp; Auto-Invest
-              </h2>
-              <p className="text-xs text-[#6B7280]">
-                Simple, low-fee global diversification — automate and stop fiddling!
-              </p>
-            </div>
+          <div className="mb-3">
+            <h2 className="font-display text-lg font-extrabold text-[#111315]">
+              3-Fund Portfolio Pie &amp; Auto-Invest
+            </h2>
+            <p className="text-xs text-[#6B7280]">
+              Simple, low-fee global diversification — automate and stop fiddling!
+            </p>
           </div>
+
+          <HelpStrip
+            text="Pick an age-based preset below (younger = more stocks, older = more bonds), keep Accumulation selected so dividends auto-reinvest, and tick off the 4 payday automation steps."
+            className="mb-4"
+          />
 
           <div className="flex flex-wrap gap-1.5 mb-4">
             {[
@@ -477,7 +660,6 @@ export const GrowthView: React.FC<GrowthViewProps> = ({ state, onUpdateState }) 
                 <span>{state.threeFund.bonds}%</span>
               </div>
 
-              {/* Accumulation vs Distribution */}
               <div className="pt-2 flex items-center gap-2">
                 <button
                   onClick={() =>
@@ -510,24 +692,15 @@ export const GrowthView: React.FC<GrowthViewProps> = ({ state, onUpdateState }) 
                   Distribution
                 </button>
               </div>
-              <p className="text-[11px] text-[#6B7280]">
-                {state.threeFund.dividendMode === 'accumulation'
-                  ? 'Recommended: Accumulation automatically reinvests dividends to supercharge compounding.'
-                  : 'Distribution pays dividends as cash. Switch to Accumulation for hands-free growth!'}
-              </p>
             </div>
           </div>
 
-          {/* Payday Auto-Invest Checklist */}
           <div className="mt-4 pt-4 border-t border-[#ECEEF2] space-y-2">
             <div className="text-xs font-bold text-[#111315]">Payday Auto-Invest Checklist</div>
             {AUTO_INVEST_STEPS.map((step, idx) => {
               const done = state.threeFund.autoInvestChecked[idx];
               return (
-                <label
-                  key={step}
-                  className="flex items-center gap-2.5 text-xs text-[#374151] cursor-pointer"
-                >
+                <label key={step} className="flex items-center gap-2.5 text-xs text-[#374151] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={Boolean(done)}
@@ -547,10 +720,10 @@ export const GrowthView: React.FC<GrowthViewProps> = ({ state, onUpdateState }) 
           </div>
         </div>
 
-        {/* Tax-Advantaged Accounts Tracker */}
+        {/* Tax-Advantaged Accounts */}
         <div className="lg:col-span-6 bento-card p-6 flex flex-col justify-between">
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
                 <h2 className="font-display text-lg font-extrabold text-[#111315]">
                   Tax-Advantaged Accounts
@@ -576,15 +749,17 @@ export const GrowthView: React.FC<GrowthViewProps> = ({ state, onUpdateState }) 
               </div>
             </div>
 
+            <HelpStrip
+              text="Select your country (India, UK, or US) to track yearly tax-free investment limits. Tap +10% Contribution whenever you invest into these accounts."
+              className="mb-4"
+            />
+
             <div className="space-y-3">
               {countryTaxAccounts.map((acc) => {
                 const pct = Math.min(100, Math.round((acc.contributed / Math.max(1, acc.annualLimit)) * 100));
                 const taxSym = acc.country === 'IN' ? '₹' : acc.country === 'UK' ? '£' : '$';
                 return (
-                  <div
-                    key={acc.id}
-                    className="p-4 rounded-2xl bg-[#F6F7F9] border border-[#ECEEF2] space-y-2"
-                  >
+                  <div key={acc.id} className="p-4 rounded-2xl bg-[#F6F7F9] border border-[#ECEEF2] space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="flex items-center gap-2">
@@ -607,10 +782,7 @@ export const GrowthView: React.FC<GrowthViewProps> = ({ state, onUpdateState }) 
                       </div>
                     </div>
                     <div className="h-2 rounded-full bg-white overflow-hidden">
-                      <div
-                        style={{ width: `${pct}%` }}
-                        className="h-full bg-[#111315] rounded-full transition-all"
-                      />
+                      <div style={{ width: `${pct}%` }} className="h-full bg-[#111315] rounded-full transition-all" />
                     </div>
                     <div className="flex items-center gap-2 pt-1">
                       <button
@@ -650,9 +822,8 @@ export const GrowthView: React.FC<GrowthViewProps> = ({ state, onUpdateState }) 
 
       {/* 6-Tier Growth Asset Risk-Reward Ladder + High-Income Skills */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* 6-Tier Asset Ladder & Portfolio */}
         <div className="lg:col-span-8 bento-card p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <h2 className="font-display text-lg font-extrabold text-[#111315] flex items-center gap-2">
                 <Layers className="w-5 h-5" /> 6-Tier Growth Asset Risk Ladder
@@ -672,7 +843,11 @@ export const GrowthView: React.FC<GrowthViewProps> = ({ state, onUpdateState }) 
             )}
           </div>
 
-          {/* Add Asset Form */}
+          <HelpStrip
+            text="Add your real investments below by picking a tier (1 = safest Index Funds, 6 = riskiest crypto/gold). The badge above warns you automatically if risky moonshots cross 10%."
+            className="mb-4"
+          />
+
           <form onSubmit={handleAddAsset} className="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-4">
             <input
               type="text"
@@ -715,7 +890,6 @@ export const GrowthView: React.FC<GrowthViewProps> = ({ state, onUpdateState }) 
             </button>
           </form>
 
-          {/* Holdings List */}
           <div className="space-y-2.5">
             {state.growthAssets.map((a) => {
               const meta = TIER_META[a.tier];
@@ -762,7 +936,6 @@ export const GrowthView: React.FC<GrowthViewProps> = ({ state, onUpdateState }) 
           </div>
         </div>
 
-        {/* High-Income Skills & Side Hustle Tracker */}
         <div className="lg:col-span-4 bento-card p-6">
           <div className="flex items-center gap-2 mb-1">
             <Sparkles className="w-4 h-4 text-[#4E3FD4]" />
@@ -770,9 +943,11 @@ export const GrowthView: React.FC<GrowthViewProps> = ({ state, onUpdateState }) 
               High-Income Skills
             </h2>
           </div>
-          <p className="text-xs text-[#6B7280] mb-4">
-            Fastest ROI asset on the ladder — grow your income, then feed side cash into Index Funds!
-          </p>
+
+          <HelpStrip
+            text="Track skills that increase your earning power (coding, AI, editing, sales). Log practice hours (+5 hrs) and monthly side income — then feed side cash into your 25% Growth bucket."
+            className="mt-2 mb-4"
+          />
 
           <form onSubmit={handleAddSkill} className="space-y-2 mb-4">
             <input

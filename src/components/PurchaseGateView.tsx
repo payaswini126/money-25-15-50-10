@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Clock, ShieldAlert, Trophy, FastForward, Calculator, Check, XCircle } from 'lucide-react';
 import { AppState } from '../types';
 import { computeMetrics, formatCurrency, getDaysInQueue } from '../utils/finance';
+import { HelpStrip } from './HelpStrip';
 
 interface PurchaseGateViewProps {
   state: AppState;
@@ -167,6 +168,8 @@ export const PurchaseGateView: React.FC<PurchaseGateViewProps> = ({
           <p className="text-xs text-[#6B7280] mb-4">
             Not about being tight — it&apos;s about being 100% intentional with every rupee/dollar.
           </p>
+
+          <HelpStrip text="Before buying anything non-essential, enter its name, price, and expected uses to see Cost-Per-Wear. Impulse wants go straight into your 7-Day Queue!" className="mb-4" />
 
           <form onSubmit={handleSubmitGate} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
@@ -337,6 +340,8 @@ export const PurchaseGateView: React.FC<PurchaseGateViewProps> = ({
                 {m.coolingItems.length} cooling
               </span>
             </div>
+
+            <HelpStrip text="Wait 7 days before buying. Want to try it right now? Click 'Simulate 7 Days Passed', then click 'Resisted!' to add the price to your Impulse Savings trophy!" className="mb-3" />
 
             <div className="space-y-3">
               {m.coolingItems.map((item) => {

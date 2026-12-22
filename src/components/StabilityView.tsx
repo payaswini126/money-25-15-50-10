@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { AppState } from '../types';
 import { computeMetrics, formatCurrency } from '../utils/finance';
+import { HelpStrip } from './HelpStrip';
 
 interface StabilityViewProps {
   state: AppState;
@@ -186,6 +187,8 @@ export const StabilityView: React.FC<StabilityViewProps> = ({
             </div>
           </div>
 
+          <HelpStrip text="Edit your monthly survival costs below (rent, groceries, utilities, basic transport). The app multiplies your total by 5 to calculate your exact emergency fund goal." className="mb-4" />
+
           {/* 5-Month Runway Bar */}
           <div className="mb-5 p-4 rounded-2xl bg-[#F6F7F9]">
             <div className="flex justify-between text-xs font-bold text-[#111315] mb-2">
@@ -284,6 +287,8 @@ export const StabilityView: React.FC<StabilityViewProps> = ({
               Where you park stability cash is just as important as having it.
             </p>
 
+            <HelpStrip text="Tap the 3 green/red pills on each savings account to audit whether your emergency money is instant (≤24h), zero-risk, and earning interest." className="mb-4" />
+
             <div className="space-y-2.5 mb-5">
               {[
                 {
@@ -381,6 +386,8 @@ export const StabilityView: React.FC<StabilityViewProps> = ({
             Dip into Stability for a real emergency? Promise to top that exact amount back up on your very next paycheck!
           </p>
 
+          <HelpStrip text="Whenever you withdraw emergency cash, log it here. Next payday, click 'Top Back' to refill your safety net so it never stays half-empty." className="mb-4" />
+
           <form onSubmit={handleLogWithdrawal} className="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-4">
             <input
               type="text"
@@ -454,6 +461,7 @@ export const StabilityView: React.FC<StabilityViewProps> = ({
             <p className="text-xs text-[#6B7280] mb-3">
               Sweep spare-change round-ups &amp; full-paid credit card cashback directly into Stability.
             </p>
+            <HelpStrip text="Log spare-change round-ups or credit card cashback rewards here — every sweep boosts your Stability Vault faster." className="mb-3" />
             <form onSubmit={handleLogRoundUp} className="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-3">
               <select
                 value={ruType}
@@ -513,6 +521,7 @@ export const StabilityView: React.FC<StabilityViewProps> = ({
             <p className="text-xs text-[#6B7280] mb-3">
               Once your 5-month Stability Vault is full, where should future 15% paycheck sweeps flow?
             </p>
+            <HelpStrip text="Pick where your 15% automatically overflows once you hit 5 months of savings: supercharge Growth (40%), boost Joy Jar (25%), or split both." className="mb-3" />
             <div className="grid grid-cols-3 gap-2">
               {[
                 { id: 'growth', title: 'Roll to Growth', sub: '40% Growth!' },

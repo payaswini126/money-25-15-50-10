@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Heart, Plane, Palette, Music, Gift, Lock, Sparkles, Check, Plus } from 'lucide-react';
 import { AppState, JoyCategory } from '../types';
 import { computeMetrics, formatCurrency } from '../utils/finance';
+import { HelpStrip } from './HelpStrip';
 
 interface JoyJarViewProps {
   state: AppState;
@@ -150,6 +151,8 @@ export const JoyJarView: React.FC<JoyJarViewProps> = ({
             If your Joy Jar hits zero, this guardrail blocks borrowing from Growth, Stability, or Essentials.
           </p>
 
+          <HelpStrip text="Log guilt-free fun spending here and tag it as an Experience or Material Item. If it costs more than your Joy Jar balance, the app blocks it and tells you how many paychecks to wait." className="mb-4" />
+
           <form onSubmit={handleLogJoy} className="space-y-3">
             <input
               type="text"
@@ -255,6 +258,8 @@ export const JoyJarView: React.FC<JoyJarViewProps> = ({
               Never get so locked on future wealth that you forget loved ones in the present!
             </p>
 
+            <HelpStrip text="Add birthdays and anniversaries with a gift budget so they show up on your Dashboard ahead of time. Tap 'Mark Gifted' once done." className="mb-3" />
+
             <form onSubmit={handleAddOccasion} className="grid grid-cols-12 gap-1.5 mb-3">
               <input
                 type="text"
@@ -327,6 +332,7 @@ export const JoyJarView: React.FC<JoyJarViewProps> = ({
             <h3 className="font-display text-base font-extrabold text-[#111315] mb-3">
               Joy Jar Memory Log
             </h3>
+            <HelpStrip text="Your cheerful timeline of experiences and treats funded guilt-free from your 10% bucket." className="mb-3" />
             <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
               {state.joyExpenses.map((j) => (
                 <div
