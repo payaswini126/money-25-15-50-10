@@ -56,6 +56,40 @@ export function generateCoachReply(question: string, state: AppState): CoachRepl
   const m = computeMetrics(state);
   const amount = parseAmount(q);
 
+
+  // 0. Stock Market / Daily News / What I Invested In / Buy or Sell Signals
+  if (
+    /(stock market|market news|nifty|sensex|nasdaq|what to buy|when to buy|when to sell|my stocks|my investments|what i invested|daily news|tcs|hdfc|reliance|apple|nvda)/i.test(
+      lower
+    )
+  ) {
+    const tracked = state.myInvestments || [];
+    const trackedList =
+      tracked.length > 0
+        ? tracked
+            .map((inv) => `• **${inv.name}**${inv.investedAmount ? ` (${fmt(inv.investedAmount)})` : ''}${inv.note ? ` — ${inv.note}` : ''}`)
+            .join('\n')
+        : '• *None added yet — add your stocks or funds in the Market & Stocks tab!*';
+    const lines = [
+      `**Market & Stocks Radar + Your Investments**`,
+      `You are currently tracking **${tracked.length} investment(s)** for daily news:`,
+      trackedList,
+      `\n**How the 1% Rule handles Buy vs. Sell decisions:**`,
+      `• **Buy / Accumulate:** Keep your automated 25% Growth SIP running into broad Index Funds — market dips are discounts!`,
+      `• **Hold Steady:** Never panic-sell core index funds on red days.`,
+      `• **Watch / Trim:** Only review or trim individual stocks if fundamentals break or risky moonshots exceed 10% of Growth.`,
+      `\nOpen **Market & Stocks** to read today's live headlines and signal badges for each of your investments!`,
+    ];
+    return {
+      text: lines.join('\n'),
+      action: {
+        type: 'switch_tab',
+        label: 'Open Market & Stocks Live Feed',
+        payload: { tab: 'market' },
+      },
+    };
+  }
+
   // 1. Purchase Gate / "Can I buy / afford X for Y?"
   if (
     /(can i buy|should i buy|afford|worth buying|want to buy|buy a|buy an|purchase|shopping|impulse|7-day|7 day|cost per wear|cost-per-wear)/i.test(
@@ -178,7 +212,7 @@ export function generateCoachReply(question: string, state: AppState): CoachRepl
       action: {
         type: 'switch_tab',
         label: 'Open 25% Growth Lab',
-        payload: { tab: 'growth' },
+        payload: { tab: 'buckets', bucket: 'growth' },
       },
     };
   }
@@ -208,7 +242,7 @@ export function generateCoachReply(question: string, state: AppState): CoachRepl
       action: {
         type: 'switch_tab',
         label: 'Open 15% Stability Vault',
-        payload: { tab: 'stability' },
+        payload: { tab: 'buckets', bucket: 'stability' },
       },
     };
   }
@@ -235,7 +269,7 @@ export function generateCoachReply(question: string, state: AppState): CoachRepl
       action: {
         type: 'switch_tab',
         label: 'Open 50% Essentials Auditor',
-        payload: { tab: 'essentials' },
+        payload: { tab: 'buckets', bucket: 'essentials' },
       },
     };
   }
@@ -254,7 +288,7 @@ export function generateCoachReply(question: string, state: AppState): CoachRepl
       action: {
         type: 'switch_tab',
         label: 'Open 10% Joy Jar',
-        payload: { tab: 'joy' },
+        payload: { tab: 'buckets', bucket: 'joy' },
       },
     };
   }

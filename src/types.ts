@@ -1,6 +1,15 @@
 export type CurrencyCode = 'INR' | 'USD' | 'GBP' | 'EUR';
 
-export type TabId = 'dashboard' | 'growth' | 'stability' | 'essentials' | 'joy' | 'gate';
+export type TabId = 'home' | 'buckets' | 'gate' | 'market';
+export type BucketTabId = 'growth' | 'stability' | 'essentials' | 'joy';
+
+export interface MyInvestment {
+  id: string;
+  name: string;
+  investedAmount?: number;
+  note?: string;
+  addedAt: string;
+}
 
 export type AssetTier =
   | 'index_funds'
@@ -197,6 +206,8 @@ export interface AppState {
   // Part 4: Joy Jar
   joyExpenses: JoyExpense[];
   occasions: OccasionReminder[];
+  // Personal "What I Invested In" tracker for daily news
+  myInvestments: MyInvestment[];
   // Discipline heatmap YYYY-MM-DD -> 0..4
   disciplineLog: Record<string, number>;
 }

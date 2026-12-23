@@ -340,6 +340,29 @@ export function createDefaultState(): AppState {
         memoryNote: 'Thoughtful surprise — she loved it.',
       },
     ],
+    myInvestments: [
+      {
+        id: 'inv-1',
+        name: 'Nifty 50 Index',
+        investedAmount: 185000,
+        note: 'Core monthly SIP (25% Growth foundation)',
+        addedAt: daysAgoIso(30),
+      },
+      {
+        id: 'inv-2',
+        name: 'TCS',
+        investedAmount: 45000,
+        note: 'Long-term IT blue-chip holding',
+        addedAt: daysAgoIso(14),
+      },
+      {
+        id: 'inv-3',
+        name: 'Apple (AAPL)',
+        investedAmount: 35000,
+        note: 'Global tech exposure',
+        addedAt: daysAgoIso(10),
+      },
+    ],
     occasions: [
       { id: 'occ-1', person: 'Best Friend Ananya', occasion: 'Birthday', date: daysAgoIso(-9), budget: 2500, gifted: false },
       { id: 'occ-2', person: 'Parents', occasion: 'Anniversary Dinner', date: daysAgoIso(-21), budget: 4000, gifted: false },
@@ -420,6 +443,7 @@ export function createFreshState(
     housingChecklist: [false, false, false, false],
     gateItems: [],
     joyExpenses: [],
+    myInvestments: [],
     occasions: [],
     disciplineLog: { [today]: 2 },
   };

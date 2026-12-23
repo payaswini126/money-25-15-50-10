@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   AppState,
+  BucketTabId,
   ChatAction,
   ChatMessage,
   CurrencyCode,
@@ -18,6 +19,7 @@ import { StabilityView } from './components/StabilityView';
 import { EssentialsView } from './components/EssentialsView';
 import { PurchaseGateView } from './components/PurchaseGateView';
 import { JoyJarView } from './components/JoyJarView';
+import { MarketStocksView } from './components/MarketStocksView';
 import { CoachDrawer } from './components/CoachDrawer';
 import { PaycheckModal, QuickExpenseModal, StartFreshModal } from './components/Modals';
 import { HowItWorksModal } from './components/HelpStrip';
@@ -26,16 +28,25 @@ const STORAGE_KEY = 'money_25_15_50_10_state_v1';
 const CHAT_KEY = 'money_25_15_50_10_chat_v1';
 
 function loadInitialState(): AppState {
+  const defaults = createDefaultState();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as AppState;
-      if (parsed && parsed.buckets && parsed.coreBaseline) return parsed;
+      const parsed = JSON.parse(raw) as Partial<AppState>;
+      if (parsed && parsed.buckets && parsed.coreBaseline) {
+        return {
+          ...defaults,
+          ...parsed,
+          myInvestments: Array.isArray(parsed.myInvestments)
+            ? parsed.myInvestments
+            : defaults.myInvestments,
+        };
+      }
     }
   } catch {
     // ignore corrupted storage
   }
-  return createDefaultState();
+  return defaults;
 }
 
 function defaultWelcomeMessages(userName: string): ChatMessage[] {
@@ -43,7 +54,7 @@ function defaultWelcomeMessages(userName: string): ChatMessage[] {
     {
       id: 'bot-welcome',
       role: 'bot',
-      text: `**Hey ${userName}! I'm your 25/15/50/10 Money Coach.**\nAsk me anything about your live numbers, affordability (*"Can I buy X for ₹12,000?"*), paycheck splits, compound growth, emergency runway, or rent/car caps — I'll give you logical answers grounded in the 1% rule!`,
+      text: `**Hey ${userName}! I'm your 25/15/50/10 Money Coach.**\nAsk me anything about your balances, affordability (*"Can I buy X for ₹12,000?"*), paycheck splits, compound growth, emergency runway, or your tracked stocks!`,
       timestamp: 'Just now',
     },
   ];
@@ -62,9 +73,17 @@ function loadInitialChat(userName: string): ChatMessage[] {
   return defaultWelcomeMessages(userName);
 }
 
+const BUCKET_PILLS: { id: BucketTabId; label: string; activeBg: string }[] = [
+  { id: 'growth', label: '25% Growth', activeBg: 'bg-[#E8F896] text-[#111315]' },
+  { id: 'stability', label: '15% Stability', activeBg: 'bg-[#E5E0FC] text-[#111315]' },
+  { id: 'essentials', label: '50% Essentials', activeBg: 'bg-[#FCEFA8] text-[#111315]' },
+  { id: 'joy', label: '10% Joy Jar', activeBg: 'bg-[#E2F5EA] text-[#111315]' },
+];
+
 export default function App() {
   const [state, setState] = useState<AppState>(loadInitialState);
-  const [activeTab, setActiveTab] = useState<TabId>('dashboard');
+  const [activeTab, setActiveTab] = useState<TabId>('home');
+  const [activeBucket, setActiveBucket] = useState<BucketTabId>('growth');
   const [coachOpen, setCoachOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>(() =>
     loadInitialChat(loadInitialState().userName)
@@ -81,7 +100,7 @@ export default function App() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // ignore quota errors
+      // ignore
     }
   }, [state]);
 
@@ -98,6 +117,11 @@ export default function App() {
     window.setTimeout(() => {
       setToast((prev) => (prev === msg ? null : prev));
     }, 3400);
+  };
+
+  const openBucket = (bucket: BucketTabId) => {
+    setActiveBucket(bucket);
+    setActiveTab('buckets');
   };
 
   const bumpTodayDiscipline = (prev: AppState): Record<string, number> => {
@@ -245,6 +269,8 @@ export default function App() {
       if (amt > 0) handleLogPaycheck(amt, source);
     } else if (action.type === 'switch_tab') {
       const tab = action.payload.tab as TabId;
+      const bucket = action.payload.bucket as BucketTabId | undefined;
+      if (bucket) setActiveBucket(bucket);
       if (tab) {
         setActiveTab(tab);
         setCoachOpen(false);
@@ -295,40 +321,36 @@ export default function App() {
         coolingCount={m.coolingItems.length}
       />
 
-      <main className="max-w-[1380px] mx-auto px-4 sm:px-6 pt-4">
+      <main className="max-w-[1260px] mx-auto px-4 sm:px-6 pt-5">
+        {/* Subtle 1-Line Sample Data Strip */}
         {!bannerDismissed && state.paychecks.some((p) => p.id === 'pay-1') && (
-          <div className="mb-5 px-4 py-3 rounded-2xl bg-[#111315] text-white flex flex-wrap items-center justify-between gap-3 shadow-sm">
-            <div className="text-xs sm:text-[13px] text-white/90">
-              👋 <strong className="text-[#DFF47A]">Sample numbers loaded</strong> so you can explore every feature right away. Click{' '}
-              <strong>Enter My Real Numbers</strong> anytime to start with your own money!
-            </div>
+          <div className="mb-6 px-4 py-2.5 rounded-2xl bg-white border border-[#ECEEF2] flex flex-wrap items-center justify-between gap-2 text-xs text-[#4B5563]">
+            <span>
+              Viewing sample numbers so you can explore right away.
+            </span>
             <div className="flex items-center gap-2">
               <button
-                onClick={() => setHowItWorksOpen(true)}
-                className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition cursor-pointer"
-              >
-                How It Works
-              </button>
-              <button
                 onClick={() => setFreshModalOpen(true)}
-                className="px-3.5 py-1.5 rounded-full bg-[#DFF47A] hover:bg-[#d2ec5a] text-[#111315] text-xs font-bold transition cursor-pointer"
+                className="px-3 py-1 rounded-full bg-[#111315] text-[#DFF47A] font-bold hover:bg-[#23272B] transition cursor-pointer"
               >
                 Enter My Real Numbers
               </button>
               <button
                 onClick={() => setBannerDismissed(true)}
-                className="px-2 py-1 text-white/60 hover:text-white text-xs font-bold cursor-pointer"
-                title="Dismiss banner"
+                className="px-1.5 text-[#9CA3AF] hover:text-[#111315] font-bold cursor-pointer"
+                title="Dismiss"
               >
                 ✕
               </button>
             </div>
           </div>
         )}
-        {activeTab === 'dashboard' && (
+
+        {activeTab === 'home' && (
           <DashboardView
             state={state}
-            onNavigate={setActiveTab}
+            onNavigateTab={setActiveTab}
+            onOpenBucket={openBucket}
             onOpenPaycheckModal={() => setPaycheckModalOpen(true)}
             onOpenExpenseModal={() => setExpenseModalOpen(true)}
             onOpenFreshModal={() => setFreshModalOpen(true)}
@@ -347,32 +369,59 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'growth' && <GrowthView state={state} onUpdateState={setState} />}
+        {activeTab === 'buckets' && (
+          <div className="space-y-6">
+            {/* Clean Internal Segmented Switcher for the 4 Buckets */}
+            <div className="flex justify-center">
+              <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 bg-white border border-[#ECEEF2] rounded-full shadow-[0_2px_10px_rgba(17,19,21,0.03)]">
+                {BUCKET_PILLS.map((bp) => {
+                  const isActive = activeBucket === bp.id;
+                  return (
+                    <button
+                      key={bp.id}
+                      onClick={() => setActiveBucket(bp.id)}
+                      className={`px-4 py-2 rounded-full text-xs sm:text-[13px] font-bold transition cursor-pointer ${
+                        isActive
+                          ? `${bp.activeBg} shadow-sm`
+                          : 'text-[#6B7280] hover:text-[#111315] hover:bg-[#F6F7F9]'
+                      }`}
+                    >
+                      {bp.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-        {activeTab === 'stability' && (
-          <StabilityView state={state} onUpdateState={setState} onToast={showToast} />
-        )}
-
-        {activeTab === 'essentials' && (
-          <EssentialsView
-            state={state}
-            onUpdateState={setState}
-            onNavigate={setActiveTab}
-            onToast={showToast}
-          />
+            {activeBucket === 'growth' && <GrowthView state={state} onUpdateState={setState} />}
+            {activeBucket === 'stability' && (
+              <StabilityView state={state} onUpdateState={setState} onToast={showToast} />
+            )}
+            {activeBucket === 'essentials' && (
+              <EssentialsView
+                state={state}
+                onUpdateState={setState}
+                onNavigate={setActiveTab}
+                onToast={showToast}
+              />
+            )}
+            {activeBucket === 'joy' && (
+              <JoyJarView
+                state={state}
+                onUpdateState={setState}
+                onLogJoyExpense={handleLogJoyExpense}
+                onToast={showToast}
+              />
+            )}
+          </div>
         )}
 
         {activeTab === 'gate' && (
           <PurchaseGateView state={state} onUpdateState={setState} onToast={showToast} />
         )}
 
-        {activeTab === 'joy' && (
-          <JoyJarView
-            state={state}
-            onUpdateState={setState}
-            onLogJoyExpense={handleLogJoyExpense}
-            onToast={showToast}
-          />
+        {activeTab === 'market' && (
+          <MarketStocksView state={state} onUpdateState={setState} onToast={showToast} />
         )}
       </main>
 
